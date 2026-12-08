@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "macros.html" import cabecalho, kpi with context %}
+{% set ativo = 'movimentacoes' %}
+{% block titulo %}Receitas e despesas{% endblock %}
+{% block conteudo %}
+{{ cabecalho("Receitas e despesas", "Tudo que entrou e saiu em " ~ rotulo_mes(mes), mes, "movimentacoes") }}
+
+<section class="kpis" aria-label="Resumo do mês">
+  {{ kpi("Receitas", resumo.receitas, "Já recebidas", "subida", "positivo") }}
+  {{ kpi("Despesas", resumo.despesas, "Já pagas", "descida") }}
+  {{ kpi("Resultado do mês", resumo.resultado, "Receitas menos despesas", "tendencia") }}
+  {{ kpi("A pagar", resumo.a_pagar, "A receber: " ~ (resumo.a_receber|reais), "carteira") }}
+</section>
+
+<section class="cartao">
+  <h2>Novo lançamento</h2>
+  <form method="post" action="{{ url_for('criar_movimentacao') }}" class="formulario">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <label>Categoria
+      <select name="categoria_id" required>
+        <option value="">Escolha…</option>
+        <optgroup label="Receitas">{% for c in categorias if c.tipo == 'receita' %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</optgroup>
+        <optgroup label="Despesas">{% for c in categorias if c.tipo == 'despesa' %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</optgroup>
+      </select></label>
+    <label>Valor (R$) <input name="valor" inputmode="decimal" placeholder="150,00" required></label>
+    <label>Data <input type="date" name="data" value="{{ hoje.isoformat() }}" required></label>
+    <label>Descrição (opcional) <input name="descricao" maxlength="120" autocomplete="off"></label>
+    <label class="marcar largo"><input type="checkbox" name="pago" value="1" checked> Já foi pago ou recebido (desmarque para uma conta que ainda vai vencer)</label>
+    <div><button type="submit">Registrar lançamento</button></div>
+  </form>
+</section>
+
+<section class="cartao">
+  <form method="get" action="{{ url_for('movimentacoes') }}" class="formulario espaco-baixo">
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <label>Tipo <select name="tipo"><option value="">Todos</option>
+      <option value="receita" {{ 'selected' if filtros.tipo == 'receita' }}>Receitas</option>
+      <option value="despesa" {{ 'selected' if filtros.tipo == 'despesa' }}>Despesas</option></select></label>
+    <label>Situação <select name="situacao"><option value="">Todas</option>
+      <option value="pago" {{ 'selected' if filtros.situacao == 'pago' }}>Pagas</option>
+      <option value="pendente" {{ 'selected' if filtros.situacao == 'pendente' }}>Pendentes</option></select></label>
+    <label>Categoria <select name="categoria"><option value="">Todas</option>
+      {% for c in categorias %}<option value="{{ c.id }}" {{ 'selected' if filtros.categoria|string == c.id|string }}>{{ c.nome }}</option>{% endfor %}</select></label>
+    <div><button type="submit" class="secundario">Filtrar</button></div>
+  </form>
+  {% if lista %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="num">Valor</th><th>Situação</th><th><span class="visualmente-oculto">Ações</span></th></tr></thead>
+    <tbody>
+    {% for m in lista %}
+      <tr>
+        <td>{{ m.data|data_br }}</td>
+        <td>{{ m.descricao or '—' }}</td>
+        <td>{{ m.categoria }}</td>
+        <td class="num {{ 'positivo' if m.tipo == 'receita' else 'negativo' }}">{{ '+' if m.tipo == 'receita' else '−' }} {{ m.valor_centavos|reais }}</td>
+        <td>{% if m.status == 'pago' %}<span class="etiqueta">{{ 'Recebido' if m.tipo == 'receita' else 'Pago' }}</span>
+            {% elif m.data < hoje.isoformat() %}<span class="etiqueta alerta">Vencida</span>
+            {% else %}<span class="etiqueta atencao">Pendente</span>{% endif %}</td>
+        <td><div class="acoes">
+          {% if m.status == 'pendente' %}
+          <form method="post" action="{{ url_for('pagar_movimentacao', movimentacao_id=m.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="mes" value="{{ mes }}"><button class="secundario pequeno">Marcar como {{ 'recebido' if m.tipo == 'receita' else 'pago' }}</button></form>
+          {% endif %}
+          <a class="botao secundario pequeno" href="{{ url_for('editar_movimentacao', movimentacao_id=m.id) }}">Editar</a>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="vazio">Nenhum lançamento encontrado em {{ rotulo_mes(mes) }}. Use o formulário acima para registrar o primeiro.</p>{% endif %}
+</section>
+{% endblock %}

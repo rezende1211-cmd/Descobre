@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "macros.html" import cabecalho with context %}
+{% set ativo = 'assistente' %}
+{% block titulo %}Assistente financeiro{% endblock %}
+{% block conteudo %}
+{{ cabecalho("Assistente financeiro", "O que os seus números de " ~ rotulo_mes(mes) ~ " mostram", mes, "assistente") }}
+<div class="empilhar estreito-largo">
+  {% for i in insights %}
+  <article class="cartao insight {{ i.nivel }}">{{ icone({"ok": "ok", "alerta": "alerta", "info": "info"}[i.nivel]) }}
+    <div><h2>{{ i.titulo }}</h2><p>{{ i.texto }}</p></div></article>
+  {% endfor %}
+  <p class="sutil">As observações vêm de regras simples aplicadas aos seus lançamentos pagos. Não usam inteligência artificial e não são recomendação de investimento.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import cabecalho, kpi, desenhar_grafico with context %}
+{% set ativo = 'empresa' %}
+{% block titulo %}Gestão empresarial{% endblock %}
+{% block conteudo %}
+{% if not indicadores %}
+{{ cabecalho("Gestão empresarial", "Faturamento, custos, lucro e fluxo de caixa") }}
+<section class="cartao estreito">
+  <h2>Esta área usa um perfil empresarial</h2>
+  <p>Você está no perfil “{{ perfil.nome }}”, que é pessoal. Crie um perfil empresarial em Configurações, ou troque de perfil no menu lateral se já tiver um.</p>
+  <a class="botao" href="{{ url_for('configuracoes') }}">Ir para Configurações</a>
+</section>
+{% else %}
+{{ cabecalho("Gestão empresarial", "Faturamento, custos e lucro em " ~ rotulo_mes(mes), mes, "empresa") }}
+<section class="kpis" aria-label="Indicadores do mês">
+  {{ kpi("Faturamento", indicadores.faturamento, "Receitas pagas no mês", "subida", "positivo") }}
+  {{ kpi("Custos operacionais", indicadores.custos, "Despesas pagas no mês", "descida") }}
+  {{ kpi("Lucro ou prejuízo", indicadores.lucro, {"lucro": "Mês com lucro", "prejuizo": "Mês com prejuízo", "zero": "Sem resultado"}[indicadores.situacao], "tendencia", "positivo" if indicadores.lucro > 0 else None) }}
+  <div class="cartao kpi"><span class="rotulo">Margem de lucro</span>
+    <span class="valor {{ 'negativo' if indicadores.margem < 0 }}">{{ indicadores.margem }}%</span>
+    <span class="legenda">Lucro dividido pelo faturamento</span></div>
+</section>
+<div class="duas-colunas">
+  <section class="cartao"><h2>Fluxo de caixa</h2>
+    <p class="sutil">Saldo no fim de cada mês, somando entradas e saídas pagas.</p>
+    {{ desenhar_grafico(grafico, "g-fluxo") }}</section>
+  <section class="cartao"><h2>Custos por categoria</h2>
+    {% if custos %}<ul class="lista">{% for nome, total, pct in custos %}
+      <li><div class="linha"><span class="nome">{{ nome }}</span><span class="num">{{ total|reais }} <span class="sutil">({{ pct }}%)</span></span></div>
+        <progress value="{{ pct }}" max="100" aria-label="{{ nome }}: {{ pct }}% dos custos"></progress></li>{% endfor %}</ul>
+    {% else %}<p class="vazio">Sem custos pagos neste mês.</p>{% endif %}</section>
+</div>
+<section class="cartao"><h2>Mês a mês</h2>
+  <div class="rolagem"><table>
+    <thead><tr><th>Mês</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Resultado</th><th class="num">Saldo no fim do mês</th></tr></thead>
+    <tbody>{% for f in fluxo|reverse %}<tr><td>{{ f.rotulo }}</td><td class="num">{{ f.receitas|reais }}</td><td class="num">{{ f.despesas|reais }}</td>
+      <td class="num {{ 'negativo' if f.resultado < 0 else 'positivo' }}">{{ f.resultado|reais }}</td><td class="num">{{ f.saldo_final|reais }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

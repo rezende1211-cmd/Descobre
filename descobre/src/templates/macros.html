@@ -1,0 +1,65 @@
+{% macro navegar_mes(endpoint, mes) %}
+<nav class="mes" aria-label="Escolher o mês">
+  <a class="seta" href="{{ url_for(endpoint, mes=mes_anterior(mes)) }}" aria-label="Mês anterior">‹</a>
+  <form method="get" action="{{ url_for(endpoint) }}">
+    <label class="visualmente-oculto" for="mes-{{ endpoint }}">Mês</label>
+    <input type="month" id="mes-{{ endpoint }}" name="mes" value="{{ mes }}">
+    <button type="submit" class="secundario pequeno">Ver</button>
+  </form>
+  <a class="seta" href="{{ url_for(endpoint, mes=mes_seguinte(mes)) }}" aria-label="Próximo mês">›</a>
+</nav>
+{% endmacro %}
+
+{% macro cabecalho(titulo, subtitulo, mes=None, endpoint=None) %}
+<header class="cabecalho">
+  <div><h1>{{ titulo }}</h1><p class="sutil">{{ subtitulo }}</p></div>
+  <div class="cabecalho-direita">
+    {% if mes %}{{ navegar_mes(endpoint, mes) }}{% endif %}
+    <span class="etiqueta">{{ perfil.tipo|capitalize }}</span>
+  </div>
+</header>
+{% endmacro %}
+
+{% macro kpi(rotulo, centavos, legenda, icone_nome=None, tom=None) %}
+<div class="cartao kpi">
+  <span class="rotulo">{% if icone_nome %}{{ icone(icone_nome) }}{% endif %}{{ rotulo }}</span>
+  <span class="valor {{ tom or ('negativo' if centavos < 0) }}">{{ centavos|reais }}</span>
+  <span class="legenda">{{ legenda }}</span>
+</div>
+{% endmacro %}
+
+{% macro desenhar_grafico(g, id) %}
+<figure class="grafico">
+  <svg viewBox="0 0 {{ g.largura }} {{ g.altura }}" role="img" aria-labelledby="{{ id }}-t">
+    <title id="{{ id }}-t">{{ g.descricao }}</title>
+    {% for t in g.ticks %}
+    <line class="grade" x1="{{ g.esquerda }}" x2="{{ g.direita }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
+    <text class="eixo" x="{{ g.esquerda - 8 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.rotulo }}</text>
+    {% endfor %}
+    <line class="zero" x1="{{ g.esquerda }}" x2="{{ g.direita }}" y1="{{ g.y_zero }}" y2="{{ g.y_zero }}"/>
+    {% for grupo in g.grupos %}
+      {% for b in grupo.barras %}<rect class="barra {{ b.classe }}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.largura }}" height="{{ b.altura }}" rx="3"><title>{{ b.titulo }}</title></rect>{% endfor %}
+      <text class="eixo" x="{{ grupo.x }}" y="{{ g.y_rotulo }}" text-anchor="middle">{{ grupo.rotulo }}</text>
+    {% endfor %}
+  </svg>
+  <ul class="legenda">{% for l in g.legenda %}<li><i class="{{ l.classe }}"></i>{{ l.nome }}</li>{% endfor %}</ul>
+  <details class="dados"><summary>Ver os valores em tabela</summary>
+    <div class="rolagem"><table>
+      <thead><tr><th>Mês</th>{% for c in g.colunas %}<th class="num">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for rotulo, valores in g.tabela %}<tr><td>{{ rotulo }}</td>{% for v in valores %}<td class="num">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+</figure>
+{% endmacro %}
+
+{% macro meta_progresso(m) %}
+<progress class="{{ m.situacao }}" value="{{ [m.percentual, 100]|min }}" max="100" aria-label="{{ m.titulo }}: {{ m.percentual }}%"></progress>
+{% endmacro %}
+
+{% macro situacao_meta(s) %}
+{% if s == 'estourou' %}<span class="etiqueta alerta">Limite estourado</span>
+{% elif s == 'atencao' %}<span class="etiqueta atencao">Perto do limite</span>
+{% elif s == 'ok' %}<span class="etiqueta">Dentro do limite</span>
+{% elif s == 'atingida' %}<span class="etiqueta">Meta atingida</span>
+{% else %}<span class="etiqueta neutra">Em andamento</span>{% endif %}
+{% endmacro %}

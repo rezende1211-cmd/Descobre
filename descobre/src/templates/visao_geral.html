@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "macros.html" import cabecalho, kpi, desenhar_grafico, meta_progresso, situacao_meta with context %}
+{% set ativo = 'visao_geral' %}
+{% block titulo %}Visão geral{% endblock %}
+{% block conteudo %}
+{{ cabecalho("Visão geral", "Resumo das suas finanças em " ~ rotulo_mes(mes), mes, "visao_geral") }}
+
+<section class="kpis" aria-label="Números principais">
+  {{ kpi("Saldo disponível", v.saldo, "Tudo que já entrou menos tudo que já saiu", "carteira") }}
+  {{ kpi("Receitas", v.resumo.receitas, "Recebidas em " ~ rotulo_mes(mes), "subida", "positivo") }}
+  {{ kpi("Despesas", v.resumo.despesas, "Pagas em " ~ rotulo_mes(mes), "descida") }}
+  {{ kpi("Investimentos", v.carteira.total, "Valor aplicado mais rendimentos", "tendencia") }}
+</section>
+
+<div class="duas-colunas">
+  <section class="cartao">
+    <h2>Receitas x despesas</h2>
+    <p class="sutil">Resultado de {{ rotulo_mes(mes) }}:
+      <strong class="{{ 'negativo' if v.resumo.resultado < 0 else 'positivo' }}">{{ v.resumo.resultado|reais }}</strong>.
+      Últimos 6 meses, só lançamentos pagos.</p>
+    {{ desenhar_grafico(grafico, "g-visao") }}
+  </section>
+  <section class="cartao">
+    <h2>Contas pendentes</h2>
+    {% if v.pendentes %}
+    <div class="empilhar">
+      {% for p in v.pendentes %}
+      <div class="pendente-item">
+        <div>
+          <strong>{{ p.descricao or p.categoria }}</strong><br>
+          <span class="sutil">{{ p.data|data_br }}</span>
+          {% if p.vencida %}<span class="etiqueta alerta">Vencida</span>{% endif %}
+        </div>
+        <div class="num {{ 'positivo' if p.tipo == 'receita' else 'negativo' }}">{{ '+' if p.tipo == 'receita' else '−' }} {{ p.valor_centavos|reais }}</div>
+        <form method="post" action="{{ url_for('pagar_movimentacao', movimentacao_id=p.id) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}">
+            <button class="secundario pequeno">Marcar como {{ 'recebido' if p.tipo == 'receita' else 'pago' }}</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="vazio">Nenhuma conta pendente. Contas a pagar e a receber aparecem aqui.</p>{% endif %}
+  </section>
+</div>
+
+<div class="duas-colunas iguais">
+  <section class="cartao">
+    <h2>Maiores despesas do mês</h2>
+    {% if v.categorias %}
+    <ul class="lista">
+      {% for nome, total, pct in v.categorias %}
+      <li><div class="linha"><span class="nome">{{ nome }}</span><span class="num">{{ total|reais }} <span class="sutil">({{ pct }}%)</span></span></div>
+        <progress value="{{ pct }}" max="100" aria-label="{{ nome }}: {{ pct }}% das despesas"></progress></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="vazio">Sem despesas pagas neste mês. <a href="{{ url_for('movimentacoes', mes=mes) }}">Registrar um lançamento</a></p>{% endif %}
+  </section>
+  <section class="cartao">
+    <h2>Metas</h2>
+    {% if v.metas %}
+    <ul class="lista">
+      {% for m in v.metas %}
+      <li><div class="linha"><span class="nome">{{ m.titulo }}</span>{{ situacao_meta(m.situacao) }}</div>
+        {{ meta_progresso(m) }}
+        <span class="sutil">{{ m.atual|reais }} de {{ m.alvo|reais }} ({{ m.percentual }}%)</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="vazio">Você ainda não definiu metas. <a href="{{ url_for('metas') }}">Criar uma meta</a></p>{% endif %}
+  </section>
+</div>
+{% endblock %}

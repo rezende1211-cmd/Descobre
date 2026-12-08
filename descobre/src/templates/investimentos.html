@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "macros.html" import cabecalho, kpi, desenhar_grafico with context %}
+{% set ativo = 'investimentos' %}
+{% block titulo %}Investimentos{% endblock %}
+{% block conteudo %}
+{{ cabecalho("Investimentos", "O que você aplicou e quanto rendeu. Os valores são lançados por você; o Descobre não negocia nem recomenda ativos.", mes, "investimentos") }}
+<section class="kpis" aria-label="Carteira">
+  {{ kpi("Total aplicado", carteira.aplicado, "Soma dos aportes", "carteira") }}
+  {{ kpi("Rendimentos", carteira.rendimentos, "Ganhos menos perdas registrados", "subida", "positivo" if carteira.rendimentos >= 0) }}
+  {{ kpi("Carteira", carteira.total, "Aplicado mais rendimentos", "tendencia") }}
+  <div class="cartao kpi"><span class="rotulo">Rentabilidade</span><span class="valor {{ 'negativo' if carteira.rentabilidade < 0 }}">{{ carteira.rentabilidade|pct }}%</span><span class="legenda">Rendimentos sobre o aplicado</span></div>
+</section>
+<div class="duas-colunas">
+  <section class="cartao"><h2>Evolução da carteira</h2><p class="sutil">Valor ao fim de cada mês, a partir dos aportes e rendimentos registrados.</p>
+    {{ desenhar_grafico(grafico, "g-carteira") }}</section>
+  <section class="cartao"><h2>Novo investimento</h2>
+    <form method="post" action="{{ url_for('criar_investimento') }}" class="empilhar">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mes" value="{{ mes }}">
+      <label>Nome <input name="nome" required maxlength="80" placeholder="Tesouro Selic 2029"></label>
+      <label>Tipo <select name="tipo">{% for t in tipos %}<option>{{ t }}</option>{% endfor %}</select></label>
+      <label>Valor aplicado (R$) <input name="valor" inputmode="decimal" required placeholder="1.000,00"></label>
+      <label>Data da aplicação <input type="date" name="data" value="{{ hoje.isoformat() }}" required></label>
+      <button type="submit">Cadastrar investimento</button>
+    </form></section>
+</div>
+<section class="cartao"><h2>Seus investimentos</h2>
+  {% if itens %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Nome</th><th>Tipo</th><th class="num">Aplicado</th><th class="num">Rendimentos</th><th class="num">Total</th><th class="num">Rentab.</th><th></th></tr></thead>
+    <tbody>{% for i in itens %}<tr><td><strong>{{ i.nome }}</strong><br><span class="sutil">desde {{ i.data|data_br }}</span></td><td>{{ i.tipo }}</td>
+      <td class="num">{{ i.valor_aplicado_centavos|reais }}</td>
+      <td class="num {{ 'negativo' if i.rendimentos < 0 else 'positivo' }}">{{ i.rendimentos|reais }}</td>
+      <td class="num">{{ i.total|reais }}</td><td class="num">{{ i.rentabilidade|pct }}%</td>
+      <td><details class="excluir"><summary>Excluir</summary>
+        <form method="post" action="{{ url_for('excluir_investimento', investimento_id=i.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mes" value="{{ mes }}">
+          <p class="sutil">Apaga também os rendimentos.</p><button type="submit" class="perigo pequeno">Confirmar exclusão</button></form></details></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="vazio">Nenhum investimento cadastrado. Use o formulário ao lado para começar.</p>{% endif %}
+</section>
+{% if itens %}
+<section class="cartao"><h2>Registrar rendimento</h2>
+  <form method="post" action="{{ url_for('registrar_rendimento') }}" class="formulario">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mes" value="{{ mes }}">
+    <label>Investimento <select name="investimento_id">{% for i in itens %}<option value="{{ i.id }}">{{ i.nome }}</option>{% endfor %}</select></label>
+    <label>Valor (R$) <input name="valor" inputmode="decimal" required placeholder="Ex.: 12,50 ou -5,00"></label>
+    <label>Data <input type="date" name="data" value="{{ hoje.isoformat() }}" required></label>
+    <label>Descrição (opcional) <input name="descricao" maxlength="120" autocomplete="off"></label>
+    <div><button type="submit">Registrar rendimento</button></div>
+  </form></section>
+{% endif %}
+{% endblock %}

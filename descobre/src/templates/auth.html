@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Criar conta' if modo == 'cadastro' else 'Entrar' }}{% endblock %}
+{% block publico %}
+<section class="cartao">
+  <h1>{{ 'Criar conta' if modo == 'cadastro' else 'Entrar' }}</h1>
+  <form method="post" action="{{ url_for(modo) }}" class="grade">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if modo == 'cadastro' %}
+    <label>Seu nome <input name="nome" required maxlength="80" autocomplete="name"></label>
+    {% endif %}
+    <label>E-mail <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Senha{% if modo == 'cadastro' %} (mínimo 8 caracteres){% endif %}
+      <input name="senha" type="password" required minlength="{{ 8 if modo == 'cadastro' else 1 }}"
+             autocomplete="{{ 'new-password' if modo == 'cadastro' else 'current-password' }}"></label>
+    {% if modo == 'cadastro' %}
+    <div role="radiogroup" aria-label="Tipo de perfil">
+      <div class="opcoes">
+        <label class="opcao"><input type="radio" name="tipo_perfil" value="pessoal" {{ 'checked' if tipo != 'empresarial' }}><span>Pessoal</span></label>
+        <label class="opcao"><input type="radio" name="tipo_perfil" value="empresarial" {{ 'checked' if tipo == 'empresarial' }}><span>Empresarial</span></label>
+      </div>
+    </div>
+    <label>Nome do perfil (opcional) <input name="nome_perfil" maxlength="60" placeholder="Ex.: Minhas finanças"></label>
+    <p class="sutil sem-margem">Você pode criar outros perfis depois, em Configurações.</p>
+    {% endif %}
+    <button type="submit">{{ 'Criar conta' if modo == 'cadastro' else 'Entrar' }}</button>
+  </form>
+  <p class="pe">
+    {% if modo == 'cadastro' %}Já tem conta? <a href="{{ url_for('entrar') }}">Entrar</a>
+    {% else %}Ainda não tem conta? <a href="{{ url_for('cadastro') }}">Criar conta</a>{% endif %}
+  </p>
+</section>
+{% endblock %}

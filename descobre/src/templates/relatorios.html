@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import cabecalho, desenhar_grafico with context %}
+{% set ativo = 'relatorios' %}
+{% block titulo %}Relatórios{% endblock %}
+{% block conteudo %}
+{{ cabecalho("Relatórios", "Receitas, despesas e resultado mês a mês. Só lançamentos pagos.", mes, "relatorios") }}
+<div class="duas-colunas">
+  <section class="cartao">
+    <div class="linha"><h2>Receitas x despesas</h2>
+      <span><a class="botao {{ '' if n == 6 else 'secundario' }} pequeno" href="{{ url_for('relatorios', mes=mes, periodo=6) }}">6 meses</a>
+      <a class="botao {{ '' if n == 12 else 'secundario' }} pequeno" href="{{ url_for('relatorios', mes=mes, periodo=12) }}">12 meses</a></span></div>
+    {{ desenhar_grafico(grafico, "g-relatorio") }}
+  </section>
+  <section class="cartao"><h2>Baixar lançamentos (CSV)</h2>
+    <p class="sutil">Abre no Excel e no Google Planilhas. Inclui lançamentos pagos e pendentes do período.</p>
+    <form method="get" action="{{ url_for('baixar_csv') }}" class="empilhar">
+      <label>De <input type="date" name="de" value="{{ de }}" required></label>
+      <label>Até <input type="date" name="ate" value="{{ ate }}" required></label>
+      <button type="submit">Baixar CSV</button>
+    </form></section>
+</div>
+<section class="cartao"><h2>{{ 'Lucro mensal' if perfil.tipo == 'empresarial' else 'Resultado mensal' }}</h2>
+  <div class="rolagem"><table>
+    <thead><tr><th>Mês</th><th class="num">{{ 'Faturamento' if perfil.tipo == 'empresarial' else 'Receitas' }}</th><th class="num">{{ 'Custos' if perfil.tipo == 'empresarial' else 'Despesas' }}</th>
+      <th class="num">{{ 'Lucro' if perfil.tipo == 'empresarial' else 'Resultado' }}</th><th class="num">{{ 'Margem' if perfil.tipo == 'empresarial' else 'Sobrou' }}</th></tr></thead>
+    <tbody>{% for s in serie|reverse %}<tr><td>{{ s.rotulo }}</td><td class="num">{{ s.receitas|reais }}</td><td class="num">{{ s.despesas|reais }}</td>
+      <td class="num {{ 'negativo' if s.resultado < 0 else 'positivo' if s.resultado > 0 }}">{{ s.resultado|reais }}</td>
+      <td class="num">{{ s.margem ~ '%' if s.receitas else '—' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

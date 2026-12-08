@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import cabecalho with context %}
+{% set ativo = 'configuracoes' %}
+{% block titulo %}Configurações{% endblock %}
+{% block conteudo %}
+{{ cabecalho("Configurações", "Perfis e categorias") }}
+<div class="duas-colunas iguais">
+  <section class="cartao"><h2>Perfis</h2>
+    <ul class="lista">{% for p in perfis %}
+      <li class="linha"><span class="nome">{{ p.nome }}</span><span class="etiqueta {{ '' if p.tipo == 'empresarial' else 'neutra' }}">{{ p.tipo|capitalize }}</span></li>{% endfor %}</ul>
+    <form method="post" action="{{ url_for('criar_perfil') }}" class="empilhar">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>Nome do novo perfil <input name="nome" required maxlength="60" placeholder="Ex.: Minha loja"></label>
+      <div class="opcoes"><label class="opcao"><input type="radio" name="tipo" value="pessoal" checked><span>Pessoal</span></label>
+        <label class="opcao"><input type="radio" name="tipo" value="empresarial"><span>Empresarial</span></label></div>
+      <button type="submit">Criar perfil</button>
+    </form>
+    <p class="sutil espaco-cima">Cada perfil tem seus próprios lançamentos, categorias, metas e investimentos. Troque de perfil no menu lateral.</p>
+  </section>
+  <section class="cartao"><h2>Categorias de “{{ perfil.nome }}”</h2>
+    {% for tipo, titulo in (('receita', 'Receitas'), ('despesa', 'Despesas')) %}
+    <h3 class="subtitulo">{{ titulo }}</h3>
+    <ul class="lista espaco-baixo">{% for c in categorias if c.tipo == tipo %}
+      <li class="linha"><span>{{ c.nome }}</span>
+        <form method="post" action="{{ url_for('excluir_categoria', categoria_id=c.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="perigo pequeno">Excluir</button></form></li>{% endfor %}</ul>
+    {% endfor %}
+    <form method="post" action="{{ url_for('criar_categoria') }}" class="formulario">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label>Nova categoria <input name="nome" required maxlength="40"></label>
+      <label>Tipo <select name="tipo"><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
+      <div><button type="submit" class="secundario">Adicionar</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

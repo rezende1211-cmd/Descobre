@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set ativo = 'movimentacoes' %}
+{% block titulo %}Editar lançamento{% endblock %}
+{% block conteudo %}
+<p class="sutil"><a href="{{ url_for('movimentacoes', mes=m.data[:7]) }}">‹ Voltar para receitas e despesas</a></p>
+<header class="cabecalho"><div><h1>Editar lançamento</h1></div></header>
+<section class="cartao estreito">
+  <form method="post" class="formulario">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>Categoria
+      <select name="categoria_id" required>
+        <optgroup label="Receitas">{% for c in categorias if c.tipo == 'receita' %}<option value="{{ c.id }}" {{ 'selected' if c.id == m.categoria_id }}>{{ c.nome }}</option>{% endfor %}</optgroup>
+        <optgroup label="Despesas">{% for c in categorias if c.tipo == 'despesa' %}<option value="{{ c.id }}" {{ 'selected' if c.id == m.categoria_id }}>{{ c.nome }}</option>{% endfor %}</optgroup>
+      </select></label>
+    <label>Valor (R$) <input name="valor" inputmode="decimal" required value="{{ '%.2f'|format(m.valor_centavos / 100)|replace('.', ',') }}"></label>
+    <label>Data <input type="date" name="data" value="{{ m.data }}" required></label>
+    <label>Descrição (opcional) <input name="descricao" maxlength="120" value="{{ m.descricao }}" autocomplete="off"></label>
+    <label class="marcar largo"><input type="checkbox" name="pago" value="1" {{ 'checked' if m.status == 'pago' }}> Já foi pago ou recebido</label>
+    <div><button type="submit">Salvar alterações</button></div>
+  </form>
+  <details class="excluir">
+    <summary>Excluir este lançamento</summary>
+    <form method="post" action="{{ url_for('excluir_movimentacao', movimentacao_id=m.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="mes" value="{{ m.data[:7] }}">
+      <p class="sutil">Esta ação não pode ser desfeita.</p>
+      <button type="submit" class="perigo">Confirmar exclusão</button></form>
+  </details>
+</section>
+{% endblock %}

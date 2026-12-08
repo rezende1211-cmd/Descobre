@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>{% block titulo %}{{ NOME_APP }}{% endblock %} · {{ NOME_APP }}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23102a43'/%3E%3Cg fill='none' stroke='%2336c98f' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M9 22v-4M16 22v-8M23 22V10'/%3E%3Cpath d='m8 12 7-4 4 3 5-4'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/atkinson-hyperlegible-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{{ '' if usuario else 'publico' }}">
+{% macro avisos() %}
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in msgs %}<p class="aviso {{ cat }}" role="alert">{{ msg }}</p>{% endfor %}
+  {% endwith %}
+{% endmacro %}
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+{% if usuario %}
+<div class="app">
+  <aside class="lateral">
+    <a class="marca" href="{{ url_for('visao_geral') }}"><span class="logo">{{ icone('logo') }}</span>{{ NOME_APP }}</a>
+    <p class="secao">Gestão financeira</p>
+    <nav aria-label="Menu principal"><ul>
+      {% for id, rotulo, ic, endpoint in MENU %}
+      <li><a href="{{ url_for(endpoint) }}" class="{{ 'ativo' if ativo == id }}"{% if ativo == id %} aria-current="page"{% endif %}>{{ icone(ic) }}<span>{{ rotulo }}</span></a></li>
+      {% endfor %}
+    </ul></nav>
+    <div class="conta">
+      <form method="post" action="{{ url_for('trocar_perfil') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="voltar" value="{{ request.full_path.rstrip('?') }}">
+        <label for="perfil-id">Perfil</label>
+        <div class="linha-perfil">
+          <select id="perfil-id" name="perfil_id">{% for p in perfis %}<option value="{{ p.id }}" {{ 'selected' if p.id == perfil.id }}>{{ p.nome }}</option>{% endfor %}</select>
+          <button type="submit" class="secundario pequeno">Trocar</button>
+        </div>
+      </form>
+      <form method="post" action="{{ url_for('sair') }}" class="sair">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <span>{{ usuario.nome }}</span>
+        <button type="submit" class="link">Sair</button>
+      </form>
+    </div>
+  </aside>
+  <main class="conteudo" id="conteudo">
+    {{ avisos() }}
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<main class="publico-miolo" id="conteudo">
+  <a class="marca" href="{{ url_for('entrar') }}"><span class="logo">{{ icone('logo') }}</span>{{ NOME_APP }}</a>
+  <p class="slogan">{{ SLOGAN }}</p>
+  {{ avisos() }}
+  {% block publico %}{% endblock %}
+</main>
+{% endif %}
+</body>
+</html>

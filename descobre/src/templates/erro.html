@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block titulo %}Erro {{ codigo }}{% endblock %}
+{% set blocos %}
+<section class="cartao"><h1>Erro {{ codigo }}</h1><p class="espaco-cima-pequeno">{{ texto }}</p>
+  <a class="botao" href="{{ url_for('inicio') }}">Voltar ao início</a></section>
+{% endset %}
+{% block conteudo %}{{ blocos }}{% endblock %}
+{% block publico %}{{ blocos }}{% endblock %}

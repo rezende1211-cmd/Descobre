@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "macros.html" import cabecalho, meta_progresso, situacao_meta with context %}
+{% set ativo = 'metas' %}
+{% block titulo %}Metas financeiras{% endblock %}
+{% block conteudo %}
+{{ cabecalho("Metas financeiras", "Limites e objetivos. O progresso dos limites e do faturamento é o de " ~ rotulo_mes(mes), mes, "metas") }}
+<div class="duas-colunas">
+  <section class="empilhar">
+    {% for m in metas %}
+    <article class="cartao">
+      <div class="linha"><h2>{{ m.titulo }}</h2>{{ situacao_meta(m.situacao) }}</div>
+      <p class="sutil">{{ m.tipo_rotulo }}{% if m.categoria %} em {{ m.categoria }}{% elif m.tipo == 'limite_gasto' %} em todas as despesas{% endif %}</p>
+      {{ meta_progresso(m) }}
+      <p class="espaco-cima-pequeno"><strong>{{ m.atual|reais }}</strong> de {{ m.alvo|reais }} ({{ m.percentual }}%)</p>
+      {% if m.tipo == 'economia' %}
+      <form method="post" action="{{ url_for('valor_da_meta', meta_id=m.id) }}" class="formulario espaco-cima">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mes" value="{{ mes }}">
+        <label>Guardar ou retirar (R$) <input name="valor" inputmode="decimal" required placeholder="100,00 ou -50,00"></label>
+        <div><button type="submit" class="secundario">Atualizar</button></div>
+      </form>
+      {% endif %}
+      <details class="excluir"><summary>Excluir meta</summary>
+        <form method="post" action="{{ url_for('excluir_meta', meta_id=m.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mes" value="{{ mes }}">
+          <button type="submit" class="perigo pequeno">Confirmar exclusão</button></form></details>
+    </article>
+    {% else %}
+    <section class="cartao"><p class="vazio">Nenhuma meta ainda. Crie a primeira ao lado: um limite de gastos ou uma economia para algo que você quer.</p></section>
+    {% endfor %}
+  </section>
+  <section class="cartao"><h2>Nova meta</h2>
+    <form method="post" action="{{ url_for('criar_meta') }}" class="empilhar">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mes" value="{{ mes }}">
+      <label>Tipo <select name="tipo">
+        <option value="limite_gasto">Limite de gastos no mês</option>
+        <option value="economia">Economia (guardar dinheiro)</option>
+        {% if perfil.tipo == 'empresarial' %}<option value="faturamento">Objetivo de faturamento no mês</option>{% endif %}</select></label>
+      <label>Título <input name="titulo" required maxlength="80" placeholder="Ex.: Mercado, Viagem, Faturar 20 mil"></label>
+      <label>Valor (R$) <input name="valor" inputmode="decimal" required placeholder="500,00"></label>
+      <label>Categoria (só para limite de gastos) <select name="categoria_id"><option value="">Todas as despesas</option>
+        {% for c in categorias %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</select></label>
+      <button type="submit">Criar meta</button>
+    </form></section>
+</div>
+{% endblock %}
