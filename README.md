@@ -1,6 +1,6 @@
 # Descobre
 
-*Descubra para onde vai o seu dinheiro.* Gestão financeira pessoal e empresarial,
+*Organize sua vida finaneira.* Gestão financeira pessoal e empresarial,
 em uma aplicação web responsiva (computador e celular). Evolução do projeto
 FinanCerto do Book da Aula 7: mesmos públicos, mesma paleta, mesma arquitetura em
 camadas (ADR-001).
